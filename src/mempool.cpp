@@ -22,7 +22,7 @@ MemoryPool::~MemoryPool() {
 }
 
 std::size_t MemoryPool::ClassIndex(std::size_t bytes) const {
-    return bytes > kMaxClass ? kMaxClass : (AlignUp(bytes, kClassStep) / kClasses) - 1;
+    return bytes > kMaxClass ? kMaxClass : (AlignUp(bytes, kClassStep) / kClassStep) - 1;
 }
 
 std::size_t MemoryPool::ClassSize(std::size_t idx) const {
