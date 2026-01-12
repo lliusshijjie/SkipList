@@ -110,9 +110,18 @@ class SkipList {
     int RandomLevel() {
         thread_local std::mt19937 rng(std::random_device{}());
         thread_local std::uniform_real_distribution<double> dist(0.0, 1.0);
-        int lvl = 1;
-        while (lvl < max_level_ && dist(rng) < prob_) ++lvl;
-        return lvl;
+        thread_local std::array<int, 256> cached_levels{};
+        thread_local size_t cache_idx = 256;
+
+        if (cache_idx >= 256) {
+            for (size_t i = 0; i < 256; ++i) {
+                int lvl = 1;
+                while (lvl < max_level_ && dist(rng) < prob_) ++lvl;
+                cached_levels[i] = lvl;
+            }
+            cache_idx = 0;
+        }
+        return cached_levels[cache_idx++];
     }
 
     bool FindPosition(const K& key, Node** preds, Node** succs) {
@@ -124,6 +133,7 @@ class SkipList {
         while (true) {
             if (!curr) break;
             Node* succ = curr->next[level].load(std::memory_order_acquire);
+            __builtin_prefetch(succ);
             if (Marked(succ)) {
             if (!pred->next[level].compare_exchange_strong(
                     curr, Ref(succ), std::memory_order_acq_rel)) {

@@ -6,6 +6,31 @@
 #include <vector>
 
 namespace sl {
+
+class ThreadArena {
+public:
+    explicit ThreadArena(std::size_t arena_bytes = 1 << 20);
+    ~ThreadArena();
+
+    void* Alloc(std::size_t bytes);
+    void Reset();
+
+    std::size_t used_bytes() const { return used_bytes_; }
+
+private:
+    struct Block {
+        uint8_t* data;
+        std::size_t size;
+        std::size_t used;
+    };
+
+    static constexpr std::size_t kAlign = 64;
+
+    const std::size_t arena_bytes_;
+    std::vector<Block> blocks_;
+    std::size_t used_bytes_{0};
+};
+
 // Memory pool: hierarchical free list + block allocation, 64-byte alignment
 class MemoryPool {
 public:
@@ -31,6 +56,7 @@ private:
 
     struct SizeClass {
         std::atomic<FreeNode*> free_list{nullptr};
+        std::atomic<std::size_t> free_count{0};
         std::vector<Block> blocks;
         std::mutex block_mu;
     };
